@@ -1,0 +1,18 @@
+[Unit]
+Description=Apilix Team Server
+After=network.target
+
+[Service]
+Type=simple
+User=apilixteam
+Group=apilixteam
+EnvironmentFile=/etc/apilix-team.env
+WorkingDirectory=/opt/apilix-team-server
+ExecStart=/usr/bin/node /opt/apilix-team-server/index.js
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+version: "3.9"
+services:
+  apilix-team:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    volumes:
+      - apilix_data:/data
+    environment:
+      TEAM_DATA_DIR: /data
+      TEAM_PORT: 3003
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: changeme
+      NODE_ENV: production
+      CORS_ORIGIN: "*"
+
+volumes:
+  apilix_data:
