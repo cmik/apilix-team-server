@@ -30,7 +30,112 @@ cp .env.example .env
 npm start
 ```
 
-The server listens on port `3003` by default. On first boot, if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set, a bootstrap admin account is created automatically.
+The server listens on port `3003` by default (override with `TEAM_PORT` in `.env`). On first boot, if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set, a bootstrap admin account is created automatically.
+
+## How to use
+
+### Step 1 — Start the server
+
+```bash
+npm install
+cp .env.example .env
+# edit .env: set TEAM_PORT, ADMIN_EMAIL, ADMIN_PASSWORD
+npm start
+```
+
+### Step 2 — Create user accounts
+
+The bootstrap admin is created automatically on first boot from `ADMIN_EMAIL`/`ADMIN_PASSWORD`.  
+Additional users can self-register or be created by an admin:
+
+```bash
+# Self-register
+curl -s -X POST http://localhost:3090/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Alice","email":"alice@example.com","password":"secret123"}'
+```
+
+### Step 3 — Create a workspace
+
+```bash
+# Log in to get a token
+TOKEN=$(curl -s -X POST http://localhost:3090/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@apilix.app","password":"yourpassword"}' | jq -r .token)
+
+# Create a workspace
+curl -s -X POST http://localhost:3090/workspaces \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"My Team"}' | jq .workspace
+```
+
+Note the `id` returned — this is your **Workspace ID**.
+
+### Step 4 — Invite team members
+
+```bash
+# Get the user ID of a member
+curl -s http://localhost:3090/admin/users \
+  -H "Authorization: Bearer $TOKEN" | jq '.users[] | {id, email}'
+
+# Add them to the workspace (role: editor or viewer)
+curl -s -X PUT http://localhost:3090/workspaces/<workspace-id>/members \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"userId":"<user-id>","role":"editor"}'
+```
+
+### Step 5 — Connect Apilix
+
+Each team member opens Apilix, navigates to **Team Server** settings, and fills in:
+
+| Field | Value |
+|-------|-------|
+| **Server URL** | `http://your-host:3090` |
+| **JWT Token** | Output of `POST /auth/login` for their account |
+| **Server Workspace ID** | The workspace `id` from Step 3 |
+
+---
+
+## Connecting from Apilix
+
+The Apilix app requires three values to connect to your team server:
+
+### 1. Server URL
+
+The base URL of your running server, e.g. `http://localhost:3090` or `https://team.example.com`.
+
+### 2. JWT Token
+
+Obtain a token by logging in:
+
+```bash
+curl -s -X POST http://localhost:3090/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@apilix.app","password":"yourpassword"}' \
+  | jq .token
+```
+
+Copy the returned token string.
+
+### 3. Server Workspace ID
+
+First list your workspaces (or create one):
+
+```bash
+# List workspaces
+curl -s http://localhost:3090/workspaces \
+  -H "Authorization: Bearer <your-token>" | jq '.workspaces[] | {id, name}'
+
+# Or create a new workspace
+curl -s -X POST http://localhost:3090/workspaces \
+  -H "Authorization: Bearer <your-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"My Team Workspace"}' | jq '.workspace.id'
+```
+
+Use the `id` value from the response as the **Server Workspace ID** in Apilix.
 
 ## Environment variables
 
